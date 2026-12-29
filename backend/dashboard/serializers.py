@@ -2,7 +2,9 @@
 # Keeps owner-scoped records and relationships within the authenticated account.
 
 from decimal import Decimal
+from datetime import timedelta
 
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import (
@@ -101,6 +103,8 @@ class ProjectSerializer(OwnerScopedSerializer):
         many=True,
         required=False,
     )
+    days_until_deadline = serializers.SerializerMethodField()
+    deadline_state = serializers.SerializerMethodField()
 
     class Meta:
         """Choose the project fields exposed through this serializer."""
@@ -117,10 +121,19 @@ class ProjectSerializer(OwnerScopedSerializer):
             "publication_status",
             "start_date",
             "deadline",
+            "days_until_deadline",
+            "deadline_state",
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "owner", "created_at", "updated_at")
+        read_only_fields = (
+            "id",
+            "owner",
+            "days_until_deadline",
+            "deadline_state",
+            "created_at",
+            "updated_at",
+        )
 
     def validate(self, attrs: dict) -> dict:
         """Check project dates and ensure its categories belong to the owner."""
@@ -166,6 +179,35 @@ class ProjectSerializer(OwnerScopedSerializer):
             )
 
         return attrs
+
+    def get_days_until_deadline(self, project: Project) -> int | None:
+        """Return the number of days until the deadline, or None if absent."""
+        if project.deadline is None:
+            return None
+
+        today = timezone.localdate()
+        return (project.deadline - today).days
+
+    def get_deadline_state(self, project: Project) -> str:
+        """Return a readable deadline state for private project summaries."""
+        if project.deadline is None:
+            return "no_deadline"
+
+        if project.progress_status == Project.ProgressStatus.DONE:
+            return "completed"
+
+        days_until_deadline = self.get_days_until_deadline(project)
+
+        if days_until_deadline < 0:
+            return "overdue"
+
+        if days_until_deadline == 0:
+            return "due_today"
+
+        if days_until_deadline <= 7:
+            return "due_soon"
+
+        return "upcoming"
 
 
 class TimeEntrySerializer(OwnerScopedSerializer):
