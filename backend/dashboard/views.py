@@ -1,5 +1,5 @@
-# Handles the dashboard API requests and applies owner access rules.
-# Project and time-entry data are kept within the signed-in owner's account.
+# Handles dashboard API requests and applies the correct access rules.
+# Public project responses use a limited serializer and show published projects only.
 
 from rest_framework import mixins, permissions, viewsets
 from rest_framework.decorators import api_view
@@ -16,6 +16,7 @@ from .models import (
 from .serializers import (
     ProjectCategorySerializer,
     ProjectSerializer,
+    PublicProjectSerializer,
     TagSerializer,
     TimeEntrySerializer,
     WorkCategorySerializer,
@@ -86,3 +87,13 @@ class TimeEntryViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         """Limit time entries to projects owned by the signed-in administrator."""
         return TimeEntry.objects.filter(project__owner=self.request.user)
+
+
+class PublicProjectViewSet(viewsets.ReadOnlyModelViewSet):
+    """Allow anyone to read summaries for published projects."""
+
+    queryset = Project.objects.filter(
+        publication_status=Project.PublicationStatus.PUBLISHED
+    )
+    serializer_class = PublicProjectSerializer
+    permission_classes = (permissions.AllowAny,)

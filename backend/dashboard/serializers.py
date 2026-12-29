@@ -230,3 +230,32 @@ class TimeEntrySerializer(OwnerScopedSerializer):
             )
 
         return attrs
+
+
+class PublicProjectSerializer(serializers.ModelSerializer):
+    """Return only the project details approved for public summaries."""
+
+    category = serializers.StringRelatedField(read_only=True)
+    tags = serializers.SlugRelatedField(
+        many=True,
+        read_only=True,
+        slug_field="name",
+    )
+    progress_status = serializers.CharField(
+        source="get_progress_status_display",
+        read_only=True,
+    )
+
+    class Meta:
+        """Limit public project responses to summary information."""
+
+        model = Project
+        fields = (
+            "id",
+            "title",
+            "description",
+            "category",
+            "tags",
+            "progress_status",
+        )
+        read_only_fields = fields

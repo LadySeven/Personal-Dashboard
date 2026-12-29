@@ -1,5 +1,5 @@
-# Connects dashboard API URL paths to their views.
-# The router creates standard list and detail routes for each viewset.
+# Connects dashboard API paths to their views.
+# The router creates list and detail routes for each registered viewset.
 
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
@@ -7,6 +7,7 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     ProjectCategoryViewSet,
     ProjectViewSet,
+    PublicProjectViewSet,
     TagViewSet,
     TimeEntryViewSet,
     WorkCategoryViewSet,
@@ -28,6 +29,11 @@ router.register(
 router.register("tags", TagViewSet, basename="tag")
 router.register("projects", ProjectViewSet, basename="project")
 router.register("time-entries", TimeEntryViewSet, basename="time-entry")
+router.register(
+    "public/projects",
+    PublicProjectViewSet,
+    basename="public-project",
+)
 
 
 urlpatterns = [
