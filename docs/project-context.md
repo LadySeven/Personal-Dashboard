@@ -5,6 +5,10 @@
 **Status:** Supporting product context  
 **Updated:** 2026-12-29
 
+## Learning and teaching approach
+
+The project owner is a novice developer and is building this project to learn. Teach each step patiently and in sequence. Explain the purpose of each file and function, the syntax being used, how the pieces work together, and why the chosen approach fits the project. Describe reasonable alternatives when they help clarify a decision. Avoid skipping steps or assuming prior knowledge. Keep explanations clear enough that the owner can understand and maintain the code independently.
+
 ## Purpose of this document
 
 This document records why the project exists, its long-term direction, the GitHub integration plan, and the project's current progress.
