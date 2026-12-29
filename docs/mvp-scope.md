@@ -1,56 +1,149 @@
-Personal Dashboard Project Brief
+# Personal Developer Hub — MVP Scope
 
-Purpose
-Build a personal dashboard for organizing tasks and projects, recording time spent, and sharing selected progress summaries as a public portfolio. The project is also a guided learning exercise for React, Next.js, Python, Django REST Framework, PostgreSQL, Git, and deployment.
+**Status:** Current MVP scope  
 
-First-version users and access
-- The owner signs in to create and manage dashboard content.
-- The owner has an admin view with create, edit, archive, and filtering capabilities.
-- Visitors can read shared summaries without signing in.
-- New tasks, projects, time logs, and updates are private by default. The owner explicitly chooses what appears in the public view.
-- Public visitors have read-only access. Public signup is not part of the first version, and a visitor cannot gain admin access by registering.
+## Purpose
 
-FIRST-VERSION FEATURES
+Build a private project-management dashboard and a public read-only portfolio summary. The owner can manage projects and manually record project hours. Visitors can view only content the owner has explicitly chosen to publish.
 
-Tasks and projects
-- Create, edit, and archive tasks and projects.
-- A project can contain tasks; a task can also stand alone.
-- Each task or project can have an optional description, zero or more tags, an optional start date, an optional deadline, and a status.
-- Initial statuses: Queue, Brainstorming, In Progress, On Hold, and Done.
+The project is also a guided learning exercise for React, Next.js, TypeScript, Python, Django REST Framework, database design, Git, and deployment.
 
-Time tracking
-- Add dated time logs to a task or directly to a project.
-- Record hours already spent by entering a time log with the appropriate date.
-- Show a task's logged total and a project's total. A project total includes time logged directly to the project and time logged to its tasks, counted once.
-- Logged hours represent time spent; they do not imply a percent-complete value.
+## Users and access
 
-Finding and summarizing work
-- Search by task or project name.
-- Filter by status, tags, start date, and deadline.
-- Show deadline context such as days remaining, due soon, overdue, or no deadline.
-- Provide read-only summaries for explicitly shared tasks and projects.
+- The owner uses one private administrator account to manage content.
+- Public signup and visitor accounts are not part of the MVP.
+- Visitors can browse approved public content without signing in.
+- New projects, time entries, and updates are private by default.
+- Private API operations require backend authentication and authorization.
+- Public API responses must contain only explicitly published information.
 
-Technology direction
-- Frontend: React, Next.js, and TypeScript.
+## MVP features
+
+### Project management
+
+The owner can create, edit, and archive projects.
+
+A project can include:
+
+- Title
+- Optional description
+- Optional start date and deadline
+- Project category
+- Zero or more flexible tags
+- Progress status
+- Publication status
+
+Initial progress statuses:
+
+- Queue
+- Brainstorming
+- In Progress
+- On Hold
+- Done
+
+Publication status is separate from progress status:
+
+- Draft
+- Published
+- Archived
+
+A project may be In Progress and Published at the same time. Creating or importing a project does not publish it automatically.
+
+### Project categories and tags
+
+- Project categories describe broad groupings, such as personal, academic, OJT/training, professional, or open source.
+- Tags are flexible labels the owner can assign to projects.
+- Categories and tags serve different purposes and must remain separate.
+- The exact initial category list and whether the owner can create categories through the dashboard remain open implementation details.
+
+### Manual project time entries
+
+The owner can add dated time entries directly to a project.
+
+Each entry includes:
+
+- Project
+- Date
+- Positive number of hours, including fractional hours
+- Optional work category, such as development, research, learning, testing, or debugging
+- Optional note
+
+The owner can edit or delete an entry to correct mistakes. Project totals are calculated from that project's time entries.
+
+Hours represent time recorded. They do not automatically represent a percentage of completion or skill level.
+
+The MVP does not include task-level time entries, a start/stop timer, or a separate activity journal.
+
+### Search, filters, and deadline context
+
+The owner can search projects by name and filter by:
+
+- Progress status
+- Project category
+- Tags
+- Start date
+- Deadline
+- Publication status
+
+The private dashboard can show deadline context such as days remaining, due soon, overdue, or no deadline. Any deadline details shown publicly must be part of content the owner has approved for publication.
+
+### Public portfolio summaries
+
+- Visitors can read selected published project summaries without signing in.
+- Public project content is read-only.
+- The owner chooses which projects and details to publish.
+- Private project details, notes, raw time entries, and unpublished content remain private.
+- Public metrics are individually controlled and off until the owner enables them.
+
+## Technology
+
+- Frontend: React, Next.js App Router, and TypeScript.
 - Backend API: Python, Django, and Django REST Framework.
-- Database: PostgreSQL, accessed through Django's ORM.
+- Local development database: SQLite.
+- Planned production database: PostgreSQL.
 - Version control: Git and GitHub.
-- Deployment target: Vercel, with the final frontend/backend deployment arrangement confirmed during the deployment step.
+- Frontend deployment goal: Vercel. The Django API host will be selected later.
 
-The frontend and backend will have clear boundaries so the Next.js app communicates with Django through REST API endpoints. The folder organization will use an MVVM-inspired approach that fits Next.js conventions and will be explained as we build it.
+## Wireframe and visual work
 
-Code documentation convention
-- Add a brief one- or two-line overview comment at the top of each source file describing its responsibility.
-- Document functions with concise Python docstrings or TypeScript JSDoc comments, including purpose and relevant inputs or return values.
-- Keep comments accurate, useful, and updated when behavior changes.
+Prepare low-fidelity Relume wireframes before further visual implementation. Use grayscale, placeholder content, and simple layout blocks to define navigation, forms, filters, page relationships, and responsive behavior.
 
-Later versions
-- GitHub API integration to import existing repositories and project metadata, reducing manual entry. The first version will support manually created tasks and projects.
-- A mobile-friendly Progressive Web App (PWA); consider a separate native mobile app only if needed later.
-- Optional custom statuses, viewer accounts, or additional reporting after the core dashboard is useful.
+The existing coded dashboard is a learning prototype. Review and adjust its layout after the wireframes are agreed.
 
-First-version completion criteria
-- The owner can sign in and manage tasks, projects, tags, statuses, dates, and time logs.
-- The owner can find work using the agreed search and filters and can see deadline indicators and time totals.
-- Visitors can view summaries without signing in, and only content explicitly selected for sharing is exposed.
-- The app is usable on desktop and mobile-sized screens and can be deployed from the GitHub repository.
+## MVP completion criteria
+
+The MVP is ready for review when:
+
+- The owner can sign in through the single-owner admin flow.
+- The owner can create, view, edit, and archive projects.
+- Each project supports the agreed description, dates, category, tags, progress status, and publication status.
+- The owner can add, edit, and delete dated project time entries with hours and optional work category/note.
+- Project time totals are accurate.
+- The owner can search and filter projects using the agreed fields.
+- The private dashboard presents useful deadline context.
+- Visitors can read approved published project summaries without signing in.
+- Private content is not returned by public API endpoints.
+- The application works at desktop and mobile-sized layouts after the approved wireframes are implemented.
+- The application can be deployed using the selected frontend and backend hosting arrangements.
+
+## Deferred from the MVP
+
+These are part of the longer-term project direction but are not MVP completion requirements:
+
+- GitHub repository import and metadata sync.
+- GitHub contribution analytics and the separate GitHub weekly streak.
+- The personal development weekly streak.
+- Full portfolio content management for biography, resume, contact, experience, education, skills, and accomplishments.
+- Project-hour estimates and actual-versus-estimated reporting.
+- Advanced analytics and charts.
+- PWA or native mobile app support.
+- Automatic GitHub synchronization, webhooks, private repository access, and two-way GitHub editing.
+
+## Excluded from the MVP
+
+- Public signup or visitor accounts.
+- Task records, task hierarchies, and task-level time logging.
+- A standalone everyday activity journal.
+- A start/stop timer.
+- Automatic publication of projects or imported repositories.
+- Public display of raw private time entries by default.
