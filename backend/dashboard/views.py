@@ -1,14 +1,88 @@
+# Handles the dashboard API requests and applies owner access rules.
+# Project and time-entry data are kept within the signed-in owner's account.
 
-# Handles HTTP requests for the dashboard API
-# Add task and project request handlers here as features are built
-
+from rest_framework import mixins, permissions, viewsets
 from rest_framework.decorators import api_view
+from rest_framework.request import Request
 from rest_framework.response import Response
 
-@api_view(['GET'])
-def api_status(request):
-    """ Return a simple response showing that the API route is available. """
-    return Response({
-        "status": "API is running",
-        "service": "personal-dashboard-api"
-    })
+from .models import (
+    Project,
+    ProjectCategory,
+    Tag,
+    TimeEntry,
+    WorkCategory,
+)
+from .serializers import (
+    ProjectCategorySerializer,
+    ProjectSerializer,
+    TagSerializer,
+    TimeEntrySerializer,
+    WorkCategorySerializer,
+)
+
+
+@api_view(["GET"])
+def api_status(request: Request) -> Response:
+    """Return a small response that confirms the API is reachable."""
+    return Response({"status": "ok"})
+
+
+class OwnerModelViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Provide owner-only list, detail, create, and update operations."""
+
+    permission_classes = (permissions.IsAdminUser,)
+
+    def get_queryset(self):
+        """Limit results to records owned by the signed-in administrator."""
+        return self.queryset.filter(owner=self.request.user)
+
+    def perform_create(self, serializer):
+        """Assign newly created records to the signed-in administrator."""
+        serializer.save(owner=self.request.user)
+
+
+class ProjectCategoryViewSet(OwnerModelViewSet):
+    """Provide owner-only API operations for project categories."""
+
+    queryset = ProjectCategory.objects.all()
+    serializer_class = ProjectCategorySerializer
+
+
+class WorkCategoryViewSet(OwnerModelViewSet):
+    """Provide owner-only API operations for time-entry categories."""
+
+    queryset = WorkCategory.objects.all()
+    serializer_class = WorkCategorySerializer
+
+
+class TagViewSet(OwnerModelViewSet):
+    """Provide owner-only API operations for project tags."""
+
+    queryset = Tag.objects.all()
+    serializer_class = TagSerializer
+
+
+class ProjectViewSet(OwnerModelViewSet):
+    """Provide owner-only project list, detail, create, and update operations."""
+
+    queryset = Project.objects.all()
+    serializer_class = ProjectSerializer
+
+
+class TimeEntryViewSet(viewsets.ModelViewSet):
+    """Provide owner-only operations for project time entries."""
+
+    queryset = TimeEntry.objects.all()
+    serializer_class = TimeEntrySerializer
+    permission_classes = (permissions.IsAdminUser,)
+
+    def get_queryset(self):
+        """Limit time entries to projects owned by the signed-in administrator."""
+        return TimeEntry.objects.filter(project__owner=self.request.user)
