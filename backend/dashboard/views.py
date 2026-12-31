@@ -1,5 +1,5 @@
 # Handles dashboard API requests and applies the correct access rules.
-# Owner project requests support search, filtering, and ordering.
+# Owner project and time-entry requests support filtering and ordering.
 
 from django.utils.dateparse import parse_date
 from rest_framework import filters, mixins, permissions, viewsets
@@ -177,15 +177,67 @@ class ProjectViewSet(OwnerModelViewSet):
 
 
 class TimeEntryViewSet(viewsets.ModelViewSet):
-    """Provide owner-only operations for project time entries."""
+    """Provide owner-only time-entry operations with filters and ordering."""
 
     queryset = TimeEntry.objects.all()
     serializer_class = TimeEntrySerializer
     permission_classes = (permissions.IsAdminUser,)
+    filter_backends = (filters.OrderingFilter,)
+    ordering_fields = ("logged_on", "hours", "created_at")
+    ordering = ("-logged_on", "-created_at")
 
     def get_queryset(self):
-        """Limit time entries to projects owned by the signed-in administrator."""
-        return TimeEntry.objects.filter(project__owner=self.request.user)
+        """Return the owner's time entries after applying requested filters."""
+        queryset = TimeEntry.objects.filter(
+            project__owner=self.request.user
+        )
+        query_params = self.request.query_params
+
+        project_id = query_params.get("project")
+        if project_id:
+            try:
+                project_id = int(project_id)
+            except ValueError as error:
+                raise ValidationError(
+                    {"project": "Use a valid project ID."}
+                ) from error
+
+            queryset = queryset.filter(project_id=project_id)
+
+        work_category_id = query_params.get("work_category")
+        if work_category_id:
+            try:
+                work_category_id = int(work_category_id)
+            except ValueError as error:
+                raise ValidationError(
+                    {"work_category": "Use a valid work category ID."}
+                ) from error
+
+            queryset = queryset.filter(work_category_id=work_category_id)
+
+        date_filters = (
+            ("logged_after", "logged_on__gte"),
+            ("logged_before", "logged_on__lte"),
+        )
+
+        for parameter_name, model_lookup in date_filters:
+            date_value = query_params.get(parameter_name)
+            if not date_value:
+                continue
+
+            parsed_date = parse_date(date_value)
+            if parsed_date is None:
+                raise ValidationError(
+                    {
+                        parameter_name: (
+                            "Use a valid date in YYYY-MM-DD format."
+                        )
+                    }
+                )
+
+            queryset = queryset.filter(**{model_lookup: parsed_date})
+
+        return queryset
 
 
 class PublicProjectViewSet(viewsets.ReadOnlyModelViewSet):
