@@ -1,9 +1,10 @@
 # Validates project records and related categories, tags, and time entries.
 # Keeps owner-scoped records and relationships within the authenticated account.
 
-from decimal import Decimal
 from datetime import timedelta
+from decimal import Decimal
 
+from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -105,6 +106,7 @@ class ProjectSerializer(OwnerScopedSerializer):
     )
     days_until_deadline = serializers.SerializerMethodField()
     deadline_state = serializers.SerializerMethodField()
+    total_logged_hours = serializers.SerializerMethodField()
 
     class Meta:
         """Choose the project fields exposed through this serializer."""
@@ -123,6 +125,7 @@ class ProjectSerializer(OwnerScopedSerializer):
             "deadline",
             "days_until_deadline",
             "deadline_state",
+            "total_logged_hours",
             "created_at",
             "updated_at",
         )
@@ -131,6 +134,7 @@ class ProjectSerializer(OwnerScopedSerializer):
             "owner",
             "days_until_deadline",
             "deadline_state",
+            "total_logged_hours",
             "created_at",
             "updated_at",
         )
@@ -208,6 +212,14 @@ class ProjectSerializer(OwnerScopedSerializer):
             return "due_soon"
 
         return "upcoming"
+
+    def get_total_logged_hours(self, project: Project) -> Decimal:
+        """Return the sum of this project's time entries, or zero."""
+        total = project.time_entries.aggregate(
+            total=Sum("hours"),
+        )["total"]
+
+        return total if total is not None else Decimal("0.00")
 
 
 class TimeEntrySerializer(OwnerScopedSerializer):
