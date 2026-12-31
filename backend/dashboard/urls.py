@@ -12,6 +12,7 @@ from .views import (
     TimeEntryViewSet,
     WorkCategoryViewSet,
     api_status,
+    dashboard_summary,
 )
 
 
@@ -38,5 +39,6 @@ router.register(
 
 urlpatterns = [
     path("status/", api_status, name="api-status"),
+    path("summary/", dashboard_summary, name="dashboard-summary"),
     path("", include(router.urls)),
 ]

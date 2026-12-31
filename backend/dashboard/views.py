@@ -1,9 +1,14 @@
 # Handles dashboard API requests and applies the correct access rules.
 # Owner project and time-entry requests support filtering and ordering.
 
+from datetime import timedelta
+from decimal import Decimal
+
+from django.db.models import Sum
+from django.utils import timezone
 from django.utils.dateparse import parse_date
 from rest_framework import filters, mixins, permissions, viewsets
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -29,6 +34,52 @@ from .serializers import (
 def api_status(request: Request) -> Response:
     """Return a small response that confirms the API is reachable."""
     return Response({"status": "ok"})
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAdminUser])
+def dashboard_summary(request: Request) -> Response:
+    """Return owner-only project and time totals for the current week."""
+    today = timezone.localdate()
+    week_start = today - timedelta(days=today.weekday())
+    week_end = week_start + timedelta(days=6)
+
+    active_projects = Project.objects.filter(
+        owner=request.user,
+    ).exclude(
+        progress_status=Project.ProgressStatus.DONE,
+    ).exclude(
+        publication_status=Project.PublicationStatus.ARCHIVED,
+    )
+
+    in_progress_projects = active_projects.filter(
+        progress_status=Project.ProgressStatus.IN_PROGRESS,
+    ).count()
+
+    projects_due_soon = active_projects.filter(
+        deadline__range=(today, today + timedelta(days=7)),
+    ).count()
+
+    total_hours = TimeEntry.objects.filter(
+        project__owner=request.user,
+        logged_on__range=(week_start, week_end),
+    ).aggregate(
+        total=Sum("hours"),
+    )["total"]
+
+    return Response(
+        {
+            "active_projects": active_projects.count(),
+            "in_progress_projects": in_progress_projects,
+            "hours_this_week": format(
+                total_hours if total_hours is not None else Decimal("0.00"),
+                ".2f",
+            ),
+            "projects_due_soon": projects_due_soon,
+            "week_start": week_start.isoformat(),
+            "week_end": week_end.isoformat(),
+        }
+    )
 
 
 class OwnerModelViewSet(
