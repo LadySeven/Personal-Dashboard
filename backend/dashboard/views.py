@@ -4,9 +4,12 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.contrib.auth import authenticate, login as auth_login
+from django.contrib.auth import logout as auth_logout
 from django.db.models import Sum
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import filters, mixins, permissions, viewsets
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
@@ -28,6 +31,81 @@ from .serializers import (
     TimeEntrySerializer,
     WorkCategorySerializer,
 )
+
+
+@api_view(["GET"])
+def api_status(request: Request) -> Response:
+    """Return a small response that confirms the API is reachable."""
+    return Response({"status": "ok"})
+
+
+@ensure_csrf_cookie
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
+def csrf_cookie(request: Request) -> Response:
+    """Ensure the browser receives a CSRF cookie before login requests."""
+    return Response({"detail": "CSRF cookie set."})
+
+
+@csrf_protect
+@api_view(["POST"])
+@permission_classes([permissions.AllowAny])
+def api_login(request: Request) -> Response:
+    """Sign in an active staff account using Django's session system."""
+    username = request.data.get("username")
+    password = request.data.get("password")
+
+    if (
+        not isinstance(username, str)
+        or not username.strip()
+        or not isinstance(password, str)
+        or not password
+    ):
+        return Response(
+            {"detail": "Enter both a username and password."},
+            status=400,
+        )
+
+    user = authenticate(
+        request=request,
+        username=username.strip(),
+        password=password,
+    )
+
+    if user is None or not user.is_staff:
+        return Response(
+            {"detail": "The username or password is invalid."},
+            status=401,
+        )
+
+    auth_login(request, user)
+
+    return Response(
+        {
+            "id": user.pk,
+            "username": user.get_username(),
+        }
+    )
+
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAdminUser])
+def api_logout(request: Request) -> Response:
+    """End the signed-in owner's Django session."""
+    auth_logout(request)
+    return Response({"detail": "Logged out."})
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAdminUser])
+def current_user(request: Request) -> Response:
+    """Return basic information about the signed-in owner."""
+    return Response(
+        {
+            "id": request.user.pk,
+            "username": request.user.get_username(),
+        }
+    )
 
 
 @api_view(["GET"])

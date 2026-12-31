@@ -11,7 +11,11 @@ from .views import (
     TagViewSet,
     TimeEntryViewSet,
     WorkCategoryViewSet,
+    api_login,
+    api_logout,
     api_status,
+    csrf_cookie,
+    current_user,
     dashboard_summary,
 )
 
@@ -39,6 +43,10 @@ router.register(
 
 urlpatterns = [
     path("status/", api_status, name="api-status"),
+    path("auth/csrf/", csrf_cookie, name="auth-csrf"),
+    path("auth/login/", api_login, name="auth-login"),
+    path("auth/logout/", api_logout, name="auth-logout"),
+    path("auth/me/", current_user, name="auth-current-user"),
     path("summary/", dashboard_summary, name="dashboard-summary"),
     path("", include(router.urls)),
 ]
